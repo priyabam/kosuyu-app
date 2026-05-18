@@ -134,6 +134,24 @@ const __TWEAKS_STYLE = `
   .twk-swatch::-moz-color-swatch{border:0;border-radius:5.5px}
 `;
 
+const EDIT_MODE_TARGET_ORIGIN =
+  window.location.protocol === 'file:' || window.location.origin === 'null'
+    ? '*'
+    : window.location.origin;
+
+// Keep edit-mode traffic scoped to the same-origin parent; local file previews
+// have an opaque origin, so source checks are the enforceable boundary there.
+const postEditModeMessage = (message) => {
+  if (window.parent === window) return;
+  window.parent.postMessage(message, EDIT_MODE_TARGET_ORIGIN);
+};
+
+const isTrustedEditModeMessage = (event) => {
+  if (window.parent !== window && event.source !== window.parent) return false;
+  if (EDIT_MODE_TARGET_ORIGIN !== '*' && event.origin !== EDIT_MODE_TARGET_ORIGIN) return false;
+  return true;
+};
+
 // ── useTweaks ───────────────────────────────────────────────────────────────
 // Single source of truth for tweak values. setTweak persists via the host
 // (__edit_mode_set_keys → host rewrites the EDITMODE block on disk).
@@ -146,7 +164,7 @@ function useTweaks(defaults) {
     const edits = typeof keyOrEdits === 'object' && keyOrEdits !== null
       ? keyOrEdits : { [keyOrEdits]: val };
     setValues((prev) => ({ ...prev, ...edits }));
-    window.parent.postMessage({ type: '__edit_mode_set_keys', edits }, '*');
+    postEditModeMessage({ type: '__edit_mode_set_keys', edits });
   }, []);
   return [values, setTweak];
 }
@@ -192,18 +210,19 @@ function TweaksPanel({ title = 'Tweaks', children }) {
 
   React.useEffect(() => {
     const onMsg = (e) => {
+      if (!isTrustedEditModeMessage(e)) return;
       const t = e?.data?.type;
       if (t === '__activate_edit_mode') setOpen(true);
       else if (t === '__deactivate_edit_mode') setOpen(false);
     };
     window.addEventListener('message', onMsg);
-    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    postEditModeMessage({ type: '__edit_mode_available' });
     return () => window.removeEventListener('message', onMsg);
   }, []);
 
   const dismiss = () => {
     setOpen(false);
-    window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*');
+    postEditModeMessage({ type: '__edit_mode_dismissed' });
   };
 
   const onDragStart = (e) => {
