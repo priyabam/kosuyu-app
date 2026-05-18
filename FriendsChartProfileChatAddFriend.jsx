@@ -17,10 +17,15 @@ const FriendsScreen = ({ onOpenBond, onAddFriend }) => {
       <div style={{ padding: '0 16px 0' }}>
         <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 10px' }}>
           <Icon name="search" size={16} stroke="var(--mute)"/>
-          <input placeholder="Search friends or public figures…" style={{
-            flex: 1, background: 'transparent', border: 'none', outline: 'none',
-            color: 'var(--cream)', fontFamily: 'inherit', fontSize: 14, padding: '12px 0',
-          }}/>
+          <input
+            type="search"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Search friends or public figures…"
+            style={{
+              flex: 1, background: 'transparent', border: 'none', outline: 'none',
+              color: 'var(--cream)', fontFamily: 'inherit', fontSize: 14, padding: '12px 0',
+            }}/>
         </div>
       </div>
       <div style={{ padding: '16px 16px 0', display: 'flex', gap: 6 }}>
@@ -293,12 +298,13 @@ const ChatScreen = ({ onBack }) => {
   ];
 
   const send = (text) => {
-    if (!text.trim()) return;
-    setMessages(m => [...m, { who: 'u', text }]);
+    const safeText = text.trim().slice(0, 500);
+    if (!safeText) return;
+    setMessages(m => [...m, { who: 'u', text: safeText }]);
     setInput('');
     setThinking(true);
     setTimeout(() => {
-      const reply = pickReply(text);
+      const reply = pickReply(safeText);
       setMessages(m => [...m, { who: 'a', text: reply }]);
       setThinking(false);
     }, 1200);
@@ -370,6 +376,10 @@ const ChatScreen = ({ onBack }) => {
           <input
             value={input} onChange={e => setInput(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && send(input)}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={500}
             placeholder="Ask anything…"
             style={{
               flex: 1, background: 'transparent', border: 'none', outline: 'none',
@@ -410,14 +420,19 @@ const AddFriendScreen = ({ onBack }) => {
               Who's the soul we're<br/>charting?
             </div>
             <div style={{ fontSize: 13, color: 'var(--cream-dim)', marginBottom: 20 }}>The more you know, the closer the read.</div>
-            {['Name', 'Birth date', 'Birth time (optional)', 'City of birth'].map(l => (
-              <div key={l} style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 11, color: 'var(--mute)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 6 }}>{l}</div>
+            {[
+              { label: 'Name', maxLength: 80 },
+              { label: 'Birth date', maxLength: 40 },
+              { label: 'Birth time (optional)', maxLength: 20 },
+              { label: 'City of birth', maxLength: 80 },
+            ].map(field => (
+              <div key={field.label} style={{ marginBottom: 14 }}>
+                <div style={{ fontSize: 11, color: 'var(--mute)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 6 }}>{field.label}</div>
                 <input style={{
                   width: '100%', padding: '14px 14px', borderRadius: 14,
                   background: 'rgba(255,255,255,0.04)', border: '1px solid var(--line)',
                   color: 'var(--cream)', fontFamily: 'inherit', fontSize: 14, outline: 'none',
-                }}/>
+                }} autoComplete="off" autoCorrect="off" spellCheck={false} maxLength={field.maxLength}/>
               </div>
             ))}
           </div>
